@@ -44,6 +44,8 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
 }
 
 db = SQLAlchemy(app)
+print("DATABASE_URL from env =", os.getenv('DATABASE_URL'))
+print("SQLAlchemy URI =", app.config['SQLALCHEMY_DATABASE_URI'])
 
 
 # =============================================================================

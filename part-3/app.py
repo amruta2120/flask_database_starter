@@ -55,6 +55,18 @@ class Student(db.Model):  # Student table
     def __repr__(self):
         return f'<Student {self.name}>'
 
+class Teacher(db.Model):   # Teacher table
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)  # unique=True means no duplicates
+
+    # Foreign Key: Links teacher to a course
+    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
+    course = db.relationship('Course', backref='teachers')
+    def __repr__(self):
+        return f'<Teacher {self.name}>'
+
+
 
 # =============================================================================
 # ROUTES - Using ORM instead of raw SQL
@@ -65,6 +77,7 @@ def index():
     # OLD WAY (raw SQL): conn.execute('SELECT * FROM students').fetchall()
     # NEW WAY (ORM):
     students = Student.query.all()  # Get all students
+    
     return render_template('index.html', students=students)
 
 
@@ -73,6 +86,10 @@ def courses():
     all_courses = Course.query.all()  # Get all courses
     return render_template('courses.html', courses=all_courses)
 
+@app.route('/teacher')
+def teacher():
+    teachers = Teacher.query.all()
+    return render_template('teacher.html', teachers=teachers)
 
 @app.route('/add', methods=['GET', 'POST'])
 def add_student():
@@ -92,6 +109,24 @@ def add_student():
 
     courses = Course.query.all()  # Get courses for dropdown
     return render_template('add.html', courses=courses)
+
+@app.route('/add_teacher', methods=['GET', 'POST'])
+def add_teacher():
+    if request.method == 'POST':
+        name = request.form['name']
+        email = request.form['email']
+        course_id = request.form['course_id']
+
+        # NEW WAY:
+        new_teacher = Teacher(name=name, email=email, course_id=course_id)  # Create object
+        db.session.add(new_teacher)  # Add to session
+        db.session.commit()  # Save to database
+
+        flash('Teacher added successfully!', 'success')
+        return redirect(url_for('teacher'))
+
+    courses = Course.query.all()  # Get courses for dropdown
+    return render_template('add_teacher.html', courses=courses)
 
 
 @app.route('/edit/<int:id>', methods=['GET', 'POST'])

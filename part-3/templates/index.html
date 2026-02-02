@@ -29,6 +29,7 @@
     <nav>
         <a href="{{ url_for('index') }}">Students</a>
         <a href="{{ url_for('courses') }}">Courses</a>
+        <a href="{{ url_for('teacher') }}">Teacher</a>
     </nav>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -40,7 +41,7 @@
     {% endwith %}
 
     <a href="{{ url_for('add_student') }}" class="btn btn-add">+ Add New Student</a>
-
+   
     {% if students %}
         <table>
             <tr>
@@ -69,6 +70,8 @@
     {% endif %}
 
     <hr>
+
+     
     <p><strong>Notice:</strong> We use <code>student.course.name</code> to access the related course - that's the power of ORM relationships!</p>
 </body>
 </html>

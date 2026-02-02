@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Flask REST API Frontend</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f8;
+            padding: 30px;
+        }
+        h2 { color: #333; }
+        input, button {
+            padding: 8px;
+            margin: 5px 0;
+            width: 250px;
+        }
+        button {
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+        th {
+            background: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+<h2>➕ Add Author</h2>
+<input id="authorName" placeholder="Author name"><br>
+<input id="authorCity" placeholder="City"><br>
+<button onclick="addAuthor()">Add Author</button>
+
+<hr>
+
+<h2>➕ Add Book</h2>
+<input id="bookTitle" placeholder="Book title"><br>
+<input id="bookYear" placeholder="Year"><br>
+<input id="bookIsbn" placeholder="ISBN"><br>
+<input id="bookAuthorId" placeholder="Author ID"><br>
+<button onclick="addBook()">Add Book</button>
+
+<hr>
+<h2>✏️ Update Book</h2>
+<input id="editId" placeholder="Book ID" readonly><br>
+<input id="editTitle" placeholder="Title"><br>
+<input id="editYear" placeholder="Year"><br>
+<input id="editAuthorId" placeholder="Author ID"><br>
+<button onclick="updateBook()">Update Book</button>
+
+<h2>📚 Book List</h2>
+<button onclick="loadBooks()">Refresh Books</button>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Year</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="bookTable"></tbody>
+</table>
+<div style="margin-top:15px;">
+    <button onclick="prevPage()">⬅ Previous</button>
+    <span id="pageInfo"></span>
+    <button onclick="nextPage()">Next ➡</button>
+</div>
+
+<script>
+    let currentPage = 1;
+const perPage = 5;
+
+const API = "http://127.0.0.1:5000";
+
+// ADD AUTHOR
+function addAuthor() {
+    fetch(`${API}/api/authors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: document.getElementById("authorName").value,
+            city: document.getElementById("authorCity").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("Author added");
+        console.log(data);
+    });
+}
+
+// ADD BOOK
+function addBook() {
+    fetch(`${API}/api/books`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            title: document.getElementById("bookTitle").value,
+            year: document.getElementById("bookYear").value,
+            isbn: document.getElementById("bookIsbn").value,
+            author_id: document.getElementById("bookAuthorId").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("Book added");
+        loadBooks();
+    });
+}
+
+
+
+
+
+
+// LOAD BOOKS
+function loadBooks() {
+    fetch(`${API}/api/books?page=${currentPage}&per_page=${perPage}`)
+    .then(res => res.json())
+    .then(data => {
+        let rows = "";
+        data.books.forEach(book => {
+            rows += `
+                <tr>
+                    <td>${book.id}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.year ?? ""}</td>
+                    <td>
+                        <button onclick="editBook(${book.id}, '${book.title}', ${book.year ?? ''}, ${book.author_id})">Edit</button>
+                        <button onclick="deleteBook(${book.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("bookTable").innerHTML = rows;
+        document.getElementById("pageInfo").innerText =
+            `Page ${data.page} of ${data.total_pages}`;
+    });
+}
+
+function loadBooks() {
+    fetch(`${API}/api/books?page=${currentPage}&per_page=${perPage}`)
+    .then(res => res.json())
+    .then(data => {
+        let rows = "";
+        data.books.forEach(book => {
+            rows += `
+                <tr>
+                    <td>${book.id}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.year ?? ""}</td>
+                    <td>
+                        <button onclick="editBook(${book.id}, '${book.title}', ${book.year ?? ''}, ${book.author_id})">Edit</button>
+                        <button onclick="deleteBook(${book.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("bookTable").innerHTML = rows;
+        document.getElementById("pageInfo").innerText =
+            `Page ${data.page} of ${data.total_pages}`;
+    });
+}
+
+
+// DELETE BOOK
+function deleteBook(id) {
+    fetch(`${API}/api/books/${id}`, { method: "DELETE" })
+    .then(res => res.json())
+    .then(() => loadBooks());
+}
+
+// Auto load books
+loadBooks();
+function editBook(id, title, year, author_id) {
+    document.getElementById("editId").value = id;
+    document.getElementById("editTitle").value = title;
+    document.getElementById("editYear").value = year;
+    document.getElementById("editAuthorId").value = author_id;
+}
+
+function updateBook() {
+    const id = document.getElementById("editId").value;
+
+    fetch(`${API}/api/books/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            title: document.getElementById("editTitle").value,
+            year: document.getElementById("editYear").value,
+            author_id: document.getElementById("editAuthorId").value
+        })
+    })
+    .then(res => res.json())
+    .then(() => {
+        alert("Book updated");
+        loadBooks();
+    });
+}
+
+</script>
+
+</body>
+</html>

@@ -37,14 +37,37 @@ class Product(db.Model):
 
 # Route 1: Home page - display all products
 # Your code here...
+@app.route('/')
+def index():
+    products = Product.query.all()  # Get all products from database
+    return render_template('index.html', products=products)
 
 
 # Route 2: Add product page - form to add new product
 # Your code here...
+@app.route('/add', methods=['GET', 'POST'])
+def add_product():
+    if request.method == 'POST':
+        new_product = Product(
+            name=request.form['name'],
+            quantity=int(request.form.get('quantity', 0)),
+             price=float(request.form['price']),
+        )
+        db.session.add(new_product)
+        db.session.commit()
+        # flash('Product added!', 'success')
+        return redirect(url_for('index'))
 
+    return render_template('add.html')
 
 # Route 3: Delete product
-# Your code here...
+@app.route('/delete/<int:id>')
+def delete_product(id):
+    product = Product.query.get_or_404(id)
+    db.session.delete(product)
+    db.session.commit()
+    # flash('Product deleted!', 'danger')
+    return redirect(url_for('index'))
 
 
 # =============================================================================

@@ -54,6 +54,17 @@ def add_student():
         course = request.form['course']
 
         conn = get_db_connection()
+        # 🔍 Check if email already exists
+        existing = conn.execute(
+            "SELECT 1 FROM students WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+        if existing:
+            conn.close()
+            flash('Email already exists!', 'danger')
+            return redirect(url_for('index'))
+
         conn.execute(
             'INSERT INTO students (name, email, course) VALUES (?, ?, ?)',
             (name, email, course)
@@ -121,6 +132,30 @@ def delete_student(id):
 
     flash('Student deleted!', 'danger')  # Show delete message
     return redirect(url_for('index'))
+
+# =============================================================================
+# SEARCH - search student from name
+# =============================================================================
+@app.route('/search')
+def search_stud():
+    q = request.args.get('q')   # get query from URL
+
+    conn = get_db_connection()
+    results = []
+
+    if q:
+        results = conn.execute(
+            "SELECT * FROM students WHERE name LIKE ?",
+            ('%' + q + '%',)
+        ).fetchall()
+
+    conn.close()
+
+    return render_template(
+        'search.html',
+        query=q,
+        results=results
+    )
 
 
 if __name__ == '__main__':
